@@ -1,0 +1,84 @@
+#include <LPC21xx.H>
+#include <stdio.h>
+#include "header.h"
+
+
+//extern volatile u8 flag;
+u32 hl, in, cn, s, t, f;
+u32 b0,b1,b2,b3,b4,b5,b6,b7;
+
+char str[150];
+
+int main()
+{
+    can1_init();
+    uart0_init(9600);
+
+    uart0_tx_string("CAN RECEIVER STARTED\r\n");
+
+    config_vic_for_can1();
+
+    while(1)
+    {
+        if(flag == 1)
+        {
+            flag = 0;
+
+            sprintf(str,"\r\nID:%x DLC:%u RTR:%u\r\n",
+                    raw_id, r1.dlc, r1.rtr);
+
+            uart0_tx_string(str);
+
+            b0 = r1.byteA & 0xFF;
+            b1 = (r1.byteA >> 8) & 0xFF;
+            b2 = (r1.byteA >> 16) & 0xFF;
+            b3 = (r1.byteA >> 24) & 0xFF;
+
+            b4 = r1.byteB & 0xFF;
+            b5 = (r1.byteB >> 8) & 0xFF;
+            b6 = (r1.byteB >> 16) & 0xFF;
+            b7 = (r1.byteB >> 24) & 0xFF;
+
+            s = b0 | (b1 << 8);
+            t = b2 | (b3 << 8);
+
+            f = b4;
+            hl = b5;
+            in = b6;
+            cn = b7;
+
+            sprintf(str,
+                "\r\nSpeed: %u\r\n"
+                "Engine Temperature: %u C\r\n"
+                "Distance: %u cm\r\n",
+                s, t, f);
+
+            uart0_tx_string(str);
+
+            if(f <= 5)
+                uart0_tx_string("FUEL: 100%\r\n");
+            else if(f <= 10)
+                uart0_tx_string("FUEL: 80%\r\n");
+            else if(f <= 15)
+                uart0_tx_string("FUEL: 60%\r\n");
+            else if(f <= 20)
+                uart0_tx_string("FUEL: 40%\r\n");
+            else if(f <= 25)
+                uart0_tx_string("FUEL: 20%\r\n");
+            else
+                uart0_tx_string("FUEL: EMPTY\r\n");
+
+            uart0_tx_string(hl ? "HL ON\r\n" : "HL OFF\r\n");
+            uart0_tx_string(in ? "IND ON\r\n" : "IND OFF\r\n");
+            uart0_tx_string(cn ? "CN ON\r\n" : "CN OFF\r\n");
+
+            sprintf(str,
+                "CN: %u\r\nHL: %u\r\nIND: %u\r\n",
+                cn, hl, in);
+
+            uart0_tx_string(str);
+        }
+        //else
+        //uart0_tx_string("Flag not changed\r\n");
+    }
+}
